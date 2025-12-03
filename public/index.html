@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle 游戏</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1 class="title">WORDLE</h1>
+        <div class="game-board"></div>
+        <div class="keyboard"></div>
+        <button class="reset-btn">重新游玩</button>
+        <div class="message"></div>
+    </div>
+
+    <script src="js/game.js"></script>
+    <script src="js/keyboard.js"></script>
+    <script>
+        // 初始化游戏
+        document.addEventListener('DOMContentLoaded', () => {
+            Game.init();
+            Keyboard.init();
+        });
+    </script>
+</body>
+
+</html>

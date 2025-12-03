@@ -1,0 +1,4 @@
+- Guess the word - WORDLE
+- Grey: Alphabet not exists
+- Yellow: Alphabet exists but in the wrong place
+- Green: Alphabet in the right place
