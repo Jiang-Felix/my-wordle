@@ -2,97 +2,98 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wordle - 猜词游戏</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wordle</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Clear+Sans:wght@400;700&display=swap');
+    </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1><i class="fas fa-spell-check"></i> WORDLE</h1>
-            <div class="game-info">
-                <button id="new-game" class="btn">
-                    <i class="fas fa-redo"></i> 新游戏
+<div class="container">
+    <header>
+        <h1>WORDLE</h1>
+        <div class="game-info">
+            <button id="new-game" class="btn">
+                <i class="fas fa-redo"></i> 新游戏
+            </button>
+            <div class="attempts">尝试: <span id="attempt-count">0</span>/6</div>
+        </div>
+    </header>
+
+    <main class="game-container">
+        <div class="grid" id="word-grid">
+            <!-- 游戏网格将由JavaScript生成 -->
+        </div>
+
+        <div class="keyboard">
+            <div class="keyboard-row">
+                <button class="key" data-key="q">Q</button>
+                <button class="key" data-key="w">W</button>
+                <button class="key" data-key="e">E</button>
+                <button class="key" data-key="r">R</button>
+                <button class="key" data-key="t">T</button>
+                <button class="key" data-key="y">Y</button>
+                <button class="key" data-key="u">U</button>
+                <button class="key" data-key="i">I</button>
+                <button class="key" data-key="o">O</button>
+                <button class="key" data-key="p">P</button>
+            </div>
+            <div class="keyboard-row">
+                <button class="key" data-key="a">A</button>
+                <button class="key" data-key="s">S</button>
+                <button class="key" data-key="d">D</button>
+                <button class="key" data-key="f">F</button>
+                <button class="key" data-key="g">G</button>
+                <button class="key" data-key="h">H</button>
+                <button class="key" data-key="j">J</button>
+                <button class="key" data-key="k">K</button>
+                <button class="key" data-key="l">L</button>
+            </div>
+            <div class="keyboard-row">
+                <button class="key key-wide" id="enter">
+                    提交
                 </button>
-                <div class="attempts">尝试次数: <span id="attempt-count">0</span>/6</div>
+                <button class="key" data-key="z">Z</button>
+                <button class="key" data-key="x">X</button>
+                <button class="key" data-key="c">C</button>
+                <button class="key" data-key="v">V</button>
+                <button class="key" data-key="b">B</button>
+                <button class="key" data-key="n">N</button>
+                <button class="key" data-key="m">M</button>
+                <button class="key key-wide" id="backspace">
+                    <i class="fas fa-backspace"></i>
+                </button>
             </div>
-        </header>
+        </div>
 
-        <main>
-            <div class="game-container">
-                <div class="grid" id="word-grid">
-                    <!-- 游戏网格将由JavaScript生成 -->
+        <div class="message" id="message"></div>
+    </main>
+
+    <footer>
+        <div class="instructions">
+            <h3>游戏规则</h3>
+            <div class="color-examples">
+                <div class="example">
+                    <div class="tile example-tile correct">A</div>
+                    <span>字母位置正确</span>
                 </div>
-
-                <div class="keyboard">
-                    <div class="keyboard-row">
-                        <button class="key" data-key="q">Q</button>
-                        <button class="key" data-key="w">W</button>
-                        <button class="key" data-key="e">E</button>
-                        <button class="key" data-key="r">R</button>
-                        <button class="key" data-key="t">T</button>
-                        <button class="key" data-key="y">Y</button>
-                        <button class="key" data-key="u">U</button>
-                        <button class="key" data-key="i">I</button>
-                        <button class="key" data-key="o">O</button>
-                        <button class="key" data-key="p">P</button>
-                    </div>
-                    <div class="keyboard-row">
-                        <button class="key" data-key="a">A</button>
-                        <button class="key" data-key="s">S</button>
-                        <button class="key" data-key="d">D</button>
-                        <button class="key" data-key="f">F</button>
-                        <button class="key" data-key="g">G</button>
-                        <button class="key" data-key="h">H</button>
-                        <button class="key" data-key="j">J</button>
-                        <button class="key" data-key="k">K</button>
-                        <button class="key" data-key="l">L</button>
-                    </div>
-                    <div class="keyboard-row">
-                        <button class="key key-wide" id="enter">
-                            <i class="fas fa-check"></i> 提交
-                        </button>
-                        <button class="key" data-key="z">Z</button>
-                        <button class="key" data-key="x">X</button>
-                        <button class="key" data-key="c">C</button>
-                        <button class="key" data-key="v">V</button>
-                        <button class="key" data-key="b">B</button>
-                        <button class="key" data-key="n">N</button>
-                        <button class="key" data-key="m">M</button>
-                        <button class="key key-wide" id="backspace">
-                            <i class="fas fa-backspace"></i>
-                        </button>
-                    </div>
+                <div class="example">
+                    <div class="tile example-tile present">B</div>
+                    <span>字母存在但位置错误</span>
                 </div>
-
-                <div class="message" id="message"></div>
+                <div class="example">
+                    <div class="tile example-tile absent">C</div>
+                    <span>字母不存在</span>
+                </div>
             </div>
-        </main>
+            <p>输入5字母单词，按提交或回车键。你有6次机会猜出目标单词。</p>
+        </div>
+    </footer>
+</div>
 
-        <footer>
-            <div class="instructions">
-                <h3><i class="fas fa-info-circle"></i> 游戏规则</h3>
-                <div class="color-examples">
-                    <div class="example">
-                        <div class="tile example-tile correct">A</div>
-                        <span>字母正确且位置正确</span>
-                    </div>
-                    <div class="example">
-                        <div class="tile example-tile present">B</div>
-                        <span>字母正确但位置错误</span>
-                    </div>
-                    <div class="example">
-                        <div class="tile example-tile absent">C</div>
-                        <span>字母不存在</span>
-                    </div>
-                </div>
-                <p>输入5字母单词，按提交或回车键。你有6次机会猜出目标单词。</p>
-            </div>
-        </footer>
-    </div>
-
-    <script src="js/game.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

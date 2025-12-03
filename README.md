@@ -10,9 +10,16 @@
 
 ## 运行方式
 1. 克隆本仓库到本地
-2. 确保 `public/word.txt` 中包含合法5字母单词（每行1个，小写）
-3. 使用 VS Code Live Server 等工具打开 `public/index.html`
-4. 开始游戏！
+2. 安装依赖： 
+```shell 
+npm install
+```
+3. 启动服务器：
+```shell
+npm start
+```
+4. 打开浏览器访问地址,开始游戏！
+5. 终止服务器：命令行处 `Ctrl+C`
 
 ## 游戏规则
 1. 每次输入1个5字母英文单词并提交

@@ -4,142 +4,199 @@
     box-sizing: border-box;
 }
 
+:root {
+    --background: #121213;
+    --tile-empty: #3a3a3c;
+    --tile-filled: #565758;
+    --tile-correct: #538d4e;
+    --tile-present: #b59f3b;
+    --tile-absent: #3a3a3c;
+    --text-color: #ffffff;
+    --key-color: #818384;
+    --key-text: #ffffff;
+    --border-radius: 4px;
+    --spacing-sm: 4px;
+    --spacing-md: 8px;
+    --spacing-lg: 16px;
+    --spacing-xl: 24px;
+    --font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+}
+
 body {
-    font-family: 'Inter', sans-serif;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-    color: #f0f0f0;
-    min-height: 100vh;
+    font-family: var(--font-family);
+    background-color: var(--background);
+    color: var(--text-color);
+    min-height: 70vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 20px;
+    padding: var(--spacing-md);
+    overflow: hidden; /* 防止滚动 */
+    user-select: none; /* 防止文本选择 */
 }
 
 .container {
-    max-width: 800px;
+    max-width: 500px;
     width: 100%;
-    background: rgba(25, 25, 40, 0.9);
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    overflow: hidden;
-    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xl);
+    height: 90vh; /* 限制高度 */
+    max-height: 800px; /* 最大高度 */
 }
 
+/* 头部样式 */
 header {
-    text-align: center;
-    margin-bottom: 30px;
-    padding-bottom: 20px;
-    border-bottom: 2px solid #2d3047;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding-top: var(--spacing-md);
+    border-bottom: 1px solid #3a3a3c;
+    padding-bottom: var(--spacing-md);
 }
 
 h1 {
-    font-size: 3.5rem;
-    color: #4cc9f0;
-    margin-bottom: 20px;
-    text-shadow: 0 0 10px rgba(76, 201, 240, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: 0.2rem;
+    text-transform: uppercase;
+    color: var(--text-color);
+    text-align: center;
 }
 
 .game-info {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 20px;
+    width: 100%;
+    max-width: 400px;
 }
 
 .btn {
-    background: linear-gradient(45deg, #4361ee, #3a0ca3);
-    color: white;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 10px;
-    font-size: 1rem;
+    background: none;
+    color: var(--text-color);
+    border: 1px solid #565758;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--border-radius);
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--spacing-sm);
 }
 
 .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
-    background: linear-gradient(45deg, #3a0ca3, #4361ee);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* 添加在CSS文件的合适位置，比如在.btn样式附近 */
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+    background-color: inherit;
+    transform: none;
+}
+
+.fa-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 键盘禁用状态 */
+.key:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.key:disabled:hover {
+    background-color: inherit;
 }
 
 .attempts {
-    font-size: 1.2rem;
-    color: #f8f9fa;
-    background: rgba(45, 48, 71, 0.7);
-    padding: 10px 20px;
-    border-radius: 10px;
+    font-size: 1rem;
     font-weight: 600;
+    color: var(--text-color);
+    background-color: rgba(255, 255, 255, 0.05);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--border-radius);
 }
 
+/* 游戏主体区域 */
 .game-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 30px;
-    margin-bottom: 30px;
+    gap: var(--spacing-xl);
+    flex: 1;
+    width: 100%;
+    justify-content: center;
 }
 
+/* 网格样式 */
 .grid {
     display: grid;
     grid-template-rows: repeat(6, 1fr);
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 6px;
     width: 100%;
-    max-width: 500px;
+    max-width: 350px;
+    aspect-ratio: 5/6; /* 保持5:6的宽高比 */
+    margin: 0 auto;
 }
 
 .grid-row {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
+    gap: 6px;
 }
 
 .tile {
-    aspect-ratio: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 2rem;
-    font-weight: bold;
-    background: rgba(45, 48, 71, 0.7);
-    border: 2px solid #3d405b;
-    border-radius: 8px;
+    font-weight: 700;
+    background-color: var(--background);
+    border: 2px solid var(--tile-empty);
+    border-radius: var(--border-radius);
     text-transform: uppercase;
     transition: all 0.3s ease;
-    color: white;
+    color: var(--text-color);
 }
 
 .tile.filled {
-    border-color: #4a4e69;
+    border-color: var(--tile-filled);
     animation: pop 0.1s ease;
 }
 
 .tile.correct {
-    background: #4caf50;
-    border-color: #4caf50;
-    color: white;
+    background-color: var(--tile-correct);
+    border-color: var(--tile-correct);
+    color: var(--text-color);
 }
 
 .tile.present {
-    background: #ffb703;
-    border-color: #ffb703;
-    color: white;
+    background-color: var(--tile-present);
+    border-color: var(--tile-present);
+    color: var(--text-color);
 }
 
 .tile.absent {
-    background: #3a3a3c;
-    border-color: #3a3a3c;
-    color: white;
+    background-color: var(--tile-absent);
+    border-color: var(--tile-absent);
+    color: var(--text-color);
 }
 
 @keyframes pop {
@@ -158,194 +215,290 @@ h1 {
     animation: shake 0.3s ease;
 }
 
+@keyframes flip {
+    0% { transform: rotateX(0); }
+    50% { transform: rotateX(-90deg); }
+    100% { transform: rotateX(0); }
+}
+
+.tile.flip {
+    animation: flip 0.5s ease;
+}
+
+/* 键盘样式 */
 .keyboard {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
-    max-width: 700px;
+    max-width: 500px;
+    padding: 0 var(--spacing-md);
 }
 
 .keyboard-row {
     display: flex;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
 }
 
 .key {
     flex: 1;
-    min-width: 40px;
-    height: 58px;
-    background: #818384;
+    min-width: 30px;
+    height: 48px;
+    background-color: var(--key-color);
     border: none;
-    border-radius: 4px;
-    color: white;
-    font-size: 1.1rem;
-    font-weight: bold;
+    border-radius: var(--border-radius);
+    color: var(--key-text);
+    font-size: 0.9rem;
+    font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
     text-transform: uppercase;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
 }
 
 .key:hover {
-    background: #9a9c9e;
-    transform: translateY(-2px);
+    background-color: #6d6e70;
 }
 
 .key-wide {
     flex: 1.5;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
 }
 
 .key.correct {
-    background: #4caf50;
+    background-color: var(--tile-correct);
 }
 
 .key.present {
-    background: #ffb703;
+    background-color: var(--tile-present);
 }
 
 .key.absent {
-    background: #3a3a3c;
+    background-color: var(--tile-absent);
 }
 
 #enter, #backspace {
-    background: #4361ee;
-    font-size: 0.9rem;
+    background-color: var(--key-color);
+    font-size: 0.8rem;
 }
 
 #enter:hover, #backspace:hover {
-    background: #3a0ca3;
+    background-color: #6d6e70;
 }
 
+/* 消息区域 */
 .message {
     min-height: 40px;
-    padding: 10px 20px;
-    border-radius: 10px;
+    padding: var(--spacing-md);
+    border-radius: var(--border-radius);
     text-align: center;
     font-weight: 600;
+    font-size: 0.95rem;
     transition: all 0.3s ease;
     width: 100%;
-    max-width: 500px;
+    max-width: 400px;
+    margin-top: var(--spacing-md);
 }
 
 .message.success {
-    background: rgba(76, 175, 80, 0.2);
-    color: #4caf50;
-    border: 2px solid #4caf50;
+    background-color: rgba(83, 141, 78, 0.2);
+    color: #a7c5a5;
+    border: 1px solid var(--tile-correct);
 }
 
 .message.error {
-    background: rgba(244, 67, 54, 0.2);
-    color: #f44336;
-    border: 2px solid #f44336;
-    animation: shake 0.3s ease;
+    background-color: rgba(181, 159, 59, 0.2);
+    color: #d4c9a1;
+    border: 1px solid var(--tile-present);
 }
 
 .message.info {
-    background: rgba(33, 150, 243, 0.2);
-    color: #2196f3;
-    border: 2px solid #2196f3;
+    background-color: rgba(86, 87, 88, 0.2);
+    color: #b0b0b0;
+    border: 1px solid var(--tile-filled);
 }
 
+/* 底部说明区域 */
 footer {
-    margin-top: 30px;
-    padding-top: 20px;
-    border-top: 2px solid #2d3047;
+    width: 100%;
+    padding-top: var(--spacing-md);
+    border-top: 1px solid #3a3a3c;
+    margin-top: var(--spacing-md);
 }
 
 .instructions {
-    background: rgba(45, 48, 71, 0.5);
-    padding: 20px;
-    border-radius: 10px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #b0b0b0;
+    line-height: 1.4;
+    padding: 0 var(--spacing-md);
 }
 
 .instructions h3 {
-    color: #4cc9f0;
-    margin-bottom: 15px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    margin-bottom: var(--spacing-md);
+    font-size: 0.9rem;
+    color: #ffffff;
+    font-weight: 600;
 }
 
 .color-examples {
     display: flex;
-    justify-content: space-around;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 20px;
-    margin-bottom: 15px;
+    gap: var(--spacing-lg);
+    margin-bottom: var(--spacing-md);
 }
 
 .example {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: var(--spacing-sm);
 }
 
 .example-tile {
-    width: 40px;
-    height: 40px;
-    font-size: 1.2rem;
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius);
 }
 
 .instructions p {
-    color: #b0b0b0;
-    line-height: 1.6;
+    margin-top: var(--spacing-sm);
 }
 
+/* 响应式调整 */
 @media (max-width: 768px) {
     .container {
-        padding: 20px;
+        height: 95vh;
+        max-height: 700px;
+        gap: var(--spacing-lg);
     }
 
     h1 {
-        font-size: 2.5rem;
+        font-size: 2rem;
+    }
+
+    .grid {
+        max-width: 320px;
+    }
+
+    .tile {
+        font-size: 1.8rem;
+    }
+
+    .key {
+        height: 44px;
+        font-size: 0.8rem;
+        min-width: 26px;
+    }
+
+    .keyboard {
+        max-width: 450px;
     }
 
     .game-info {
         flex-direction: column;
-        gap: 15px;
+        gap: var(--spacing-md);
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: var(--spacing-sm);
+    }
+
+    .container {
+        height: 100vh;
+        max-height: 100vh;
+        gap: var(--spacing-md);
+    }
+
+    h1 {
+        font-size: 1.8rem;
+    }
+
+    .grid {
+        max-width: 300px;
+        gap: 4px;
+    }
+
+    .grid-row {
+        gap: 4px;
+    }
+
+    .tile {
+        font-size: 1.6rem;
     }
 
     .key {
-        min-width: 30px;
-        height: 50px;
-        font-size: 1rem;
+        height: 40px;
+        font-size: 0.75rem;
+        min-width: 22px;
+    }
+
+    .keyboard {
+        gap: 4px;
+    }
+
+    .keyboard-row {
+        gap: 3px;
     }
 
     .key-wide {
-        font-size: 0.8rem;
+        font-size: 0.7rem;
+    }
+
+    .instructions {
+        font-size: 0.75rem;
+    }
+
+    .color-examples {
+        gap: var(--spacing-md);
+    }
+
+    .example-tile {
+        width: 25px;
+        height: 25px;
+        font-size: 0.9rem;
+    }
+}
+
+/* 超小屏幕优化 */
+@media (max-height: 700px) {
+    .container {
+        max-height: 95vh;
+    }
+
+    h1 {
+        font-size: 1.8rem;
+    }
+
+    .grid {
+        max-width: 280px;
     }
 
     .tile {
         font-size: 1.5rem;
     }
-}
 
-@media (max-width: 480px) {
     .key {
-        min-width: 25px;
-        height: 45px;
-        font-size: 0.9rem;
+        height: 36px;
     }
 
-    .keyboard {
-        gap: 5px;
-    }
-
-    .keyboard-row {
-        gap: 4px;
-    }
-
-    .tile {
-        font-size: 1.2rem;
+    .instructions {
+        font-size: 0.7rem;
     }
 
     .color-examples {
-        flex-direction: column;
-        align-items: flex-start;
+        gap: var(--spacing-md);
     }
 }
