@@ -1,31 +1,514 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wordle 游戏</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#121213',
+                        'tile-default': '#3a3a3c',
+                        'tile-border': '#565758',
+                        'correct': '#538d4e',    // 绿色
+                        'present': '#b59f3b',    // 黄色
+                        'absent': '#3a3a3c',     // 灰色 (键盘和不正确格子)
+                        'key-default': '#818384',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隐藏滚动条并优化外观 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e1e1e; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #777; }
 
-<body>
-    <div class="container">
-        <h1 class="title">WORDLE</h1>
-        <div class="game-board"></div>
-        <div class="keyboard"></div>
-        <button class="reset-btn">重新游玩</button>
-        <div class="message"></div>
+        /* 翻转动画的关键帧 */
+        @keyframes flip-in {
+            0% { transform: rotateX(0deg); }
+            50% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        /* 应用翻转效果 */
+        .flip-tile {
+            animation: flip-in 0.3s ease-in-out;
+            transform-style: preserve-3d;
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-white min-h-screen flex flex-col font-sans selection:bg-gray-700">
+    <!-- 主容器 -->
+    <div id="app" class="flex flex-col items-center flex-grow p-4">
+
+        <!-- 标题和控制区 -->
+        <header class="w-full max-w-lg border-b border-gray-700 pb-3 mb-6 flex justify-between items-center">
+            <h1 class="text-3xl font-bold tracking-wider">Wordle 游戏</h1>
+            <button id="restart-button" class="bg-key-default hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md">
+                重新游玩
+            </button>
+        </header>
+
+        <!-- 消息提示区域 -->
+        <div id="message-container" class="h-8 mb-4 flex justify-center">
+            <div id="message" class="bg-white text-dark-bg px-4 py-2 rounded-lg font-bold transition-all duration-300 opacity-0 shadow-lg" style="transform: translateY(-10px);">
+                <!-- 消息将在这里显示 -->
+            </div>
+        </div>
+
+        <!-- 游戏盘 (GRID) -->
+        <div id="game-board" class="flex flex-col space-y-2 mb-8" aria-label="Wordle 猜词板">
+            <!-- 游戏格子由 JS 动态生成 -->
+        </div>
+
+        <!-- 虚拟键盘 (KEYBOARD) -->
+        <div id="keyboard" class="w-full max-w-lg">
+            <!-- 键盘行由 JS 动态生成 -->
+        </div>
+
     </div>
 
-    <script src="js/game.js"></script>
-    <script src="js/keyboard.js"></script>
+    <!-- JavaScript 模块化逻辑 -->
     <script>
-        // 初始化游戏
-        document.addEventListener('DOMContentLoaded', () => {
-            Game.init();
-            Keyboard.init();
-        });
+        /**
+         * ====================================================================
+         * 1. 配置与常量 (CONFIG & CONSTANTS)
+         * ====================================================================
+         */
+        const WORD_LENGTH = 5;
+        const MAX_GUESSES = 6;
+        const TILE_FLIP_DELAY_MS = 300; // 每个格子翻转动画的延迟时间
+
+        // 虚拟键盘布局
+        const KEYBOARD_LAYOUT = [
+            ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+            ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+            ['ENTER', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'DELETE']
+        ];
+
+        // 词库 - 模拟从 word.txt 读取的内容
+        const WORDS = [
+            "apple", "table", "crane", "ocean", "ghost",
+            "light", "mouse", "robot", "dream", "heart",
+            "power", "share", "train", "world", "youth"
+        ];
+
+        // DOM 元素引用
+        const DOM = {
+            board: document.getElementById('game-board'),
+            keyboard: document.getElementById('keyboard'),
+            message: document.getElementById('message'),
+            restartButton: document.getElementById('restart-button'),
+        };
+
+        /**
+         * ====================================================================
+         * 2. 状态管理 (STATE)
+         * ====================================================================
+         */
+        let state = {
+            targetWord: "",
+            currentRow: 0,
+            currentTile: 0,
+            isGameOver: false,
+            guesses: Array(MAX_GUESSES).fill(null).map(() => Array(WORD_LENGTH).fill('')),
+            keyboardStatus: {}, // key: 'a', status: 'absent'|'present'|'correct'
+        };
+
+        /**
+         * ====================================================================
+         * 3. UI 渲染与更新 (UIRenderer Class)
+         * ====================================================================
+         */
+        class UIRenderer {
+            constructor() {
+                this.initDOMStructure();
+            }
+
+            /**
+             * 初始创建游戏板和键盘的 DOM 结构
+             */
+            initDOMStructure() {
+                // 1. 创建游戏板格子
+                for (let i = 0; i < MAX_GUESSES; i++) {
+                    const row = document.createElement('div');
+                    row.className = 'flex space-x-2';
+                    row.id = `row-${i}`;
+                    for (let j = 0; j < WORD_LENGTH; j++) {
+                        const tile = document.createElement('div');
+                        tile.className = this._getTileClass('default');
+                        tile.id = `tile-${i}-${j}`;
+                        row.appendChild(tile);
+                    }
+                    DOM.board.appendChild(row);
+                }
+
+                // 2. 创建虚拟键盘
+                KEYBOARD_LAYOUT.forEach(rowKeys => {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'flex justify-center mb-2 space-x-1 sm:space-x-1';
+
+                    rowKeys.forEach(key => {
+                        const button = document.createElement('button');
+                        button.dataset.key = key;
+                        button.className = this._getButtonClass(key);
+                        button.textContent = key === 'DELETE' ? '删除' : (key === 'ENTER' ? '提交' : key);
+                        // 注意：点击事件绑定在 Controller 中处理
+                        rowDiv.appendChild(button);
+                    });
+                    DOM.keyboard.appendChild(rowDiv);
+                });
+            }
+
+            /**
+             * 获取格子基础样式
+             * @param {string} status
+             * @returns {string}
+             */
+            _getTileClass(status = 'default') {
+                let base = 'w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center border-2 text-2xl font-bold uppercase rounded-md transition-all duration-300';
+                if (status === 'default') {
+                    return `${base} border-tile-border`;
+                }
+                return `${base} bg-${status} border-${status}`;
+            }
+
+            /**
+             * 获取键盘按钮基础样式
+             * @param {string} key
+             * @returns {string}
+             */
+            _getButtonClass(key) {
+                 const base = 'h-10 text-xs sm:text-sm font-bold rounded-md uppercase flex items-center justify-center transition-colors duration-200 shadow-md';
+                 const color = state.keyboardStatus[key] || 'key-default';
+                 if (key === 'ENTER' || key === 'DELETE') {
+                     return `${base} bg-${color} text-white flex-grow px-3 sm:px-4`;
+                 } else {
+                     return `${base} bg-${color} text-white w-7 sm:w-10`;
+                 }
+            }
+
+            /**
+             * 更新当前活动格子上的字母显示
+             * @param {string} letter
+             */
+            updateTileLetter(letter) {
+                const tile = document.getElementById(`tile-${state.currentRow}-${state.currentTile}`);
+                tile.textContent = letter;
+
+                // 激活/非激活边框效果
+                if (letter !== '') {
+                    tile.classList.add('border-white', 'scale-105');
+                    tile.classList.remove('border-tile-border', 'scale-100');
+                } else {
+                    tile.classList.add('border-tile-border', 'scale-100');
+                    tile.classList.remove('border-white', 'scale-105');
+                }
+            }
+
+            /**
+             * 动画更新格子颜色和状态
+             * @param {number} row
+             * @param {number} col
+             * @param {string} status 'correct', 'present', 'absent'
+             * @param {string} letter
+             */
+            animateTileStatus(row, col, status, letter) {
+                const tile = document.getElementById(`tile-${row}-${col}`);
+
+                // 1. 触发翻转动画
+                tile.classList.add('flip-tile');
+
+                // 2. 动画结束时更新颜色
+                setTimeout(() => {
+                    tile.className = this._getTileClass(status);
+
+                    // 3. 更新键盘状态
+                    this.updateKeyboardStatus(letter, status);
+                }, TILE_FLIP_DELAY_MS * 0.5);
+
+                 // 4. 清除动画类，为下次动画做准备
+                 setTimeout(() => {
+                    tile.classList.remove('flip-tile');
+                }, TILE_FLIP_DELAY_MS);
+            }
+
+            /**
+             * 更新虚拟键盘按键的颜色状态
+             * @param {string} key
+             * @param {string} status 'correct', 'present', 'absent'
+             */
+            updateKeyboardStatus(key, status) {
+                const currentStatus = state.keyboardStatus[key] || 'key-default';
+
+                // Wordle 规则：优先级 correct (绿) > present (黄) > absent (灰)
+                if (currentStatus === 'correct') return;
+                if (currentStatus === 'present' && status !== 'correct') return;
+
+                state.keyboardStatus[key] = status;
+
+                const button = document.querySelector(`#keyboard button[data-key="${key.toLowerCase()}"]`);
+                if (button) {
+                     // 清除旧颜色类
+                    button.classList.remove('bg-key-default', 'bg-absent', 'bg-present', 'bg-correct');
+                    // 应用新颜色类
+                    button.classList.add(`bg-${status}`);
+                }
+            }
+
+            /**
+             * 显示/隐藏消息提示
+             * @param {string} text
+             * @param {boolean} show
+             * @param {number} duration
+             */
+            showMessage(text, show, duration = 1500) {
+                if (show) {
+                    DOM.message.textContent = text;
+                    DOM.message.classList.remove('opacity-0');
+                    DOM.message.classList.add('opacity-100');
+                    DOM.message.style.transform = 'translateY(0)'; // 向上滑动效果
+
+                    if (duration > 0) {
+                        setTimeout(() => this.showMessage("", false), duration);
+                    }
+                } else {
+                    DOM.message.classList.remove('opacity-100');
+                    DOM.message.classList.add('opacity-0');
+                    DOM.message.style.transform = 'translateY(-10px)'; // 向下滑动效果
+                }
+            }
+
+            /**
+             * 重置所有 UI 到初始状态
+             */
+            resetUI() {
+                for (let i = 0; i < MAX_GUESSES; i++) {
+                    for (let j = 0; j < WORD_LENGTH; j++) {
+                        const tile = document.getElementById(`tile-${i}-${j}`);
+                        tile.textContent = '';
+                        tile.className = this._getTileClass('default');
+                    }
+                }
+
+                // 重置键盘颜色
+                document.querySelectorAll('#keyboard button').forEach(button => {
+                    const key = button.dataset.key;
+                    button.className = this._getButtonClass(key);
+                });
+
+                this.showMessage("", false);
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 4. 游戏核心逻辑 (GameLogic Class)
+         * ====================================================================
+         */
+        class GameLogic {
+            constructor(renderer) {
+                this.renderer = renderer;
+            }
+
+            /**
+             * 比对猜词和目标单词，返回每个字母的状态
+             * @param {string} guess
+             * @param {string} target
+             * @returns {Array<string>} 包含 'correct', 'present', 'absent' 的数组
+             */
+            checkGuess(guess, target) {
+                const results = Array(WORD_LENGTH).fill('absent');
+                const targetCounts = {};
+
+                // 1. 统计目标单词中字母的频率
+                for (const char of target) {
+                    targetCounts[char] = (targetCounts[char] || 0) + 1;
+                }
+
+                // 2. 第一次遍历：找出所有 'correct' (绿色)
+                for (let i = 0; i < WORD_LENGTH; i++) {
+                    if (guess[i] === target[i]) {
+                        results[i] = 'correct';
+                        targetCounts[guess[i]]--; // 标记为已使用
+                    }
+                }
+
+                // 3. 第二次遍历：找出所有 'present' (黄色)
+                for (let i = 0; i < WORD_LENGTH; i++) {
+                    if (results[i] !== 'correct') { // 排除已标记为绿色的
+                        const letter = guess[i];
+                        if (targetCounts[letter] > 0) {
+                            results[i] = 'present';
+                            targetCounts[letter]--; // 标记为已使用
+                        }
+                    }
+                }
+
+                return results;
+            }
+
+            /**
+             * 提交当前行的猜词并处理结果
+             */
+            submitGuess() {
+                if (state.isGameOver) return;
+
+                const currentGuess = state.guesses[state.currentRow].join('');
+
+                // 1. 检查长度
+                if (state.currentTile !== WORD_LENGTH) {
+                    this.renderer.showMessage("单词长度不足 5 个字母", true);
+                    return;
+                }
+
+                // 2. 检查单词是否在词库中 (简化版，仅检查是否在预设列表中)
+                // if (!WORDS.includes(currentGuess)) {
+                //     this.renderer.showMessage("不在词库中", true);
+                //     return;
+                // }
+
+                // 3. 核心比对
+                const results = this.checkGuess(currentGuess, state.targetWord);
+
+                // 4. 更新 UI (格子颜色和键盘状态)
+                let allCorrect = true;
+                const totalDelay = WORD_LENGTH * TILE_FLIP_DELAY_MS;
+
+                for (let i = 0; i < WORD_LENGTH; i++) {
+                    const status = results[i];
+                    const letter = currentGuess[i];
+
+                    // 错开发送动画，复刻原版效果
+                    setTimeout(() => {
+                        this.renderer.animateTileStatus(state.currentRow, i, status, letter);
+                    }, i * TILE_FLIP_DELAY_MS);
+
+                    if (status !== 'correct') {
+                        allCorrect = false;
+                    }
+                }
+
+                // 5. 检查 Win/Loss
+                setTimeout(() => {
+                    if (allCorrect) {
+                        this.renderer.showMessage("恭喜！你猜对了！🎉", true, 5000);
+                        state.isGameOver = true;
+                    } else if (state.currentRow === MAX_GUESSES - 1) {
+                        this.renderer.showMessage(`游戏失败。正确单词是: ${state.targetWord.toUpperCase()}`, true, 6000);
+                        state.isGameOver = true;
+                    } else {
+                        // 进入下一行
+                        state.currentRow++;
+                        state.currentTile = 0;
+                    }
+                }, totalDelay + 200); // 等待所有动画完成后再执行下一步
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 5. 控制器与初始化 (Controller & Init)
+         * ====================================================================
+         */
+
+        let renderer = null;
+        let logic = null;
+
+        /**
+         * 重置所有游戏状态并开始新游戏
+         */
+        function initGame() {
+            // 1. 重置状态
+            state.targetWord = WORDS[Math.floor(Math.random() * WORDS.length)];
+            state.currentRow = 0;
+            state.currentTile = 0;
+            state.isGameOver = false;
+            state.guesses = Array(MAX_GUESSES).fill(null).map(() => Array(WORD_LENGTH).fill(''));
+            state.keyboardStatus = {};
+
+            // 2. 重置 UI
+            if (renderer) {
+                renderer.resetUI();
+            } else {
+                // 第一次初始化
+                renderer = new UIRenderer();
+                logic = new GameLogic(renderer);
+                bindEventListeners();
+            }
+
+            console.log("新游戏开始，目标单词: " + state.targetWord); // 方便测试
+        }
+
+        /**
+         * 处理所有输入事件 (物理键盘和虚拟键盘)
+         * @param {string} key
+         */
+        function handleInput(key) {
+            if (state.isGameOver || !logic) return;
+
+            const letter = key.toLowerCase();
+
+            if (letter === 'enter') {
+                logic.submitGuess();
+            } else if (letter === 'delete' || letter === 'backspace') {
+                // 删除
+                if (state.currentTile > 0) {
+                    state.currentTile--;
+                    state.guesses[state.currentRow][state.currentTile] = '';
+                    renderer.updateTileLetter('');
+                }
+            } else if (/^[a-z]$/.test(letter)) {
+                // 字母输入
+                if (state.currentTile < WORD_LENGTH) {
+                    state.guesses[state.currentRow][state.currentTile] = letter;
+                    renderer.updateTileLetter(letter.toUpperCase());
+                    state.currentTile++;
+                }
+            }
+        }
+
+        /**
+         * 绑定所有事件监听器
+         */
+        function bindEventListeners() {
+            // 1. 物理键盘事件
+            document.addEventListener('keydown', (e) => {
+                // 过滤掉功能键和辅助键
+                if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+                const key = e.key;
+
+                if (key === 'Enter' || key === 'Backspace' || (key.length === 1 && /^[A-Za-z]$/.test(key))) {
+                     e.preventDefault(); // 阻止浏览器默认行为，例如 Backspace 导航
+                     handleInput(key);
+                }
+            });
+
+            // 2. 虚拟键盘点击事件
+            DOM.keyboard.addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (button && button.dataset.key) {
+                    handleInput(button.dataset.key);
+                }
+            });
+
+            // 3. 重新游玩按钮事件
+            DOM.restartButton.addEventListener('click', initGame);
+        }
+
+        // --- 程序启动 ---
+        window.onload = initGame;
     </script>
 </body>
-
 </html>
